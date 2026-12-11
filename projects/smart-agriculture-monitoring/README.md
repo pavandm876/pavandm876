@@ -1,35 +1,32 @@
 # Smart Agriculture Monitoring System
 
-**Status:** Project concept / development documentation
+A learning project that collects soil and environmental sensor readings and displays them on a local Flask dashboard.
 
-## Overview
-A sensor-based monitoring system intended to collect soil and environmental readings and present them through a simple dashboard.
+## Features
+- Flask API accepts sensor readings as JSON.
+- Dashboard refreshes automatically every five seconds.
+- Input validation for soil moisture, temperature, humidity, and rain status.
+- Starter structure for later hardware integration.
 
-## Planned capabilities
-- Read soil-moisture measurements.
-- Capture temperature and humidity data.
-- Record rainfall or weather-related observations when the selected sensor supports them.
-- Display readings in a local web dashboard.
-- Keep the hardware and software modules easy to test independently.
+> Status: starter software implementation. Hardware wiring, sensor calibration, and end-to-end hardware testing are still required.
 
-## Proposed architecture
-1. Sensors collect environmental measurements.
-2. A microcontroller or Raspberry Pi reads and validates sensor data.
-3. The device sends readings to a lightweight application.
-4. A dashboard displays the latest readings and historical values.
+## Run locally
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+Open http://127.0.0.1:5000.
 
-## Proposed hardware and software
-- Controller: Arduino or Raspberry Pi (final platform to be documented)
-- Sensors: soil-moisture and temperature/humidity sensors; other sensors to be selected
-- Software: Python for data handling and a Flask dashboard (planned)
+## Test the API
+```bash
+curl -X POST http://127.0.0.1:5000/api/readings -H "Content-Type: application/json" -d "{\"soil_moisture\":42,\"temperature_c\":27.5,\"humidity_percent\":61,\"rain_detected\":false}"
+```
 
-## Repository contents
-Implementation files, wiring diagrams, calibration notes, and test results will be added as they are developed.
+## API
+- POST /api/readings — submit a JSON sensor reading.
+- GET /api/readings/latest — retrieve the latest reading.
 
-## Validation plan
-- Test each sensor independently.
-- Compare readings against a reasonable reference measurement.
-- Check missing/disconnected sensor behavior.
-- Verify dashboard updates using recorded sample data.
-
-> This README describes the planned system. It does not claim that the hardware or software implementation is complete.
+This prototype does not control irrigation. Calibrate sensors before interpreting measurements. Add authentication and HTTPS before exposing it beyond a trusted local network.
