@@ -1,16 +1,27 @@
-## Hi there 👋
+# Hi, I'm Pavan DM
 
-<!--
-**pavandm876/pavandm876** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+**Mechatronics Engineering Student | Robotics | Industrial Automation | Embedded Systems**
 
-Here are some ideas to get you started:
+I'm a Mechatronics engineering student interested in building practical systems that connect mechanical design, electronics, control systems, and software.
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+### Areas I'm exploring
+- Robotics and industrial automation
+- Embedded systems and microcontrollers
+- Sensors, instrumentation, and control
+- Python and engineering software
+- AI applications in automation
+
+### Featured project
+**Smart Agriculture Monitoring System**  
+A project concept focused on monitoring soil moisture and environmental conditions using sensors, with a dashboard for viewing collected data. I'm developing this as a practical way to explore embedded systems and connected automation.
+
+### Current focus
+- Strengthening programming and engineering fundamentals
+- Building and documenting hands-on projects
+- Learning more about robotics, automation, and embedded development
+
+### Connect
+- GitHub: [@pavandm876](https://github.com/pavandm876)
+
+---
+*Learning by building, testing, and documenting.*
