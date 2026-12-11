@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Agriculture Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">EMBEDDED SYSTEMS PROJECT</p>
+      <h1>Smart Agriculture Monitor</h1>
+      <p class="subhead">Live soil and environmental readings from the sensor node.</p>
+    </header>
+    <section class="grid" aria-label="Latest sensor readings">
+      <article class="metric"><span>Soil moisture</span><strong id="soil">--</strong><small>Relative percentage</small></article>
+      <article class="metric"><span>Temperature</span><strong id="temperature">--</strong><small>Degrees Celsius</small></article>
+      <article class="metric"><span>Humidity</span><strong id="humidity">--</strong><small>Relative percentage</small></article>
+      <article class="metric"><span>Rain sensor</span><strong id="rain">--</strong><small>Digital status</small></article>
+    </section>
+    <section class="status">
+      <div><h2>System status</h2><p id="condition">Waiting for the first sensor reading…</p></div>
+      <p class="updated">Last update: <span id="updated">Not received</span></p>
+    </section>
+    <footer>Prototype dashboard · Calibrate sensors before interpreting measurements.</footer>
+  </main>
+  <script>
+    async function refresh() {
+      const response = await fetch("/api/readings/latest");
+      if (!response.ok) throw new Error("API request failed");
+      const data = await response.json();
+      document.querySelector("#soil").textContent = data.soil_moisture === null ? "--" : data.soil_moisture + "%";
+      document.querySelector("#temperature").textContent = data.temperature_c === null ? "--" : data.temperature_c + "°C";
+      document.querySelector("#humidity").textContent = data.humidity_percent === null ? "--" : data.humidity_percent + "%";
+      document.querySelector("#rain").textContent = data.rain_detected === null ? "--" : (data.rain_detected ? "Detected" : "Not detected");
+      document.querySelector("#updated").textContent = data.received_at ? new Date(data.received_at).toLocaleString() : "Not received";
+
+      const condition = document.querySelector("#condition");
+      if (data.soil_moisture === null) condition.textContent = "Waiting for the first sensor reading…";
+      else if (data.soil_moisture < 30) condition.textContent = "Soil reading is in the low range. Check the plant and sensor calibration.";
+      else if (data.soil_moisture < 70) condition.textContent = "Soil reading is in the middle range.";
+      else condition.textContent = "Soil reading is in the high range.";
+    }
+    async function safeRefresh() {
+      try { await refresh(); }
+      catch (_) { document.querySelector("#condition").textContent = "Dashboard could not retrieve readings."; }
+    }
+    safeRefresh();
+    setInterval(safeRefresh, 5000);
+  </script>
+</body>
+</html>
