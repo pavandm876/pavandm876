@@ -3,51 +3,154 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Smart Agriculture Monitor</title>
+  <meta name="description" content="A simulated smart agriculture dashboard for soil and environmental monitoring.">
+  <title>Smart Agriculture | Monitoring Dashboard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <main class="shell">
-    <header>
-      <p class="eyebrow">EMBEDDED SYSTEMS PROJECT</p>
-      <h1>Smart Agriculture Monitor</h1>
-      <p class="subhead">Live soil and environmental readings from the sensor node.</p>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">SMART FARMING · DIGITAL TWIN</p>
+        <h1>Field Monitor</h1>
+        <p class="subhead">A simulated sensor network for soil and environmental conditions.</p>
+      </div>
+      <div class="live-pill"><span class="pulse"></span><span id="connection">SIMULATION</span></div>
     </header>
-    <section class="grid" aria-label="Latest sensor readings">
-      <article class="metric"><span>Soil moisture</span><strong id="soil">--</strong><small>Relative percentage</small></article>
-      <article class="metric"><span>Temperature</span><strong id="temperature">--</strong><small>Degrees Celsius</small></article>
-      <article class="metric"><span>Humidity</span><strong id="humidity">--</strong><small>Relative percentage</small></article>
-      <article class="metric"><span>Rain sensor</span><strong id="rain">--</strong><small>Digital status</small></article>
-    </section>
-    <section class="status">
-      <div><h2>System status</h2><p id="condition">Waiting for the first sensor reading…</p></div>
-      <p class="updated">Last update: <span id="updated">Not received</span></p>
-    </section>
-    <footer>Prototype dashboard · Calibrate sensors before interpreting measurements.</footer>
-  </main>
-  <script>
-    async function refresh() {
-      const response = await fetch("/api/readings/latest");
-      if (!response.ok) throw new Error("API request failed");
-      const data = await response.json();
-      document.querySelector("#soil").textContent = data.soil_moisture === null ? "--" : data.soil_moisture + "%";
-      document.querySelector("#temperature").textContent = data.temperature_c === null ? "--" : data.temperature_c + "°C";
-      document.querySelector("#humidity").textContent = data.humidity_percent === null ? "--" : data.humidity_percent + "%";
-      document.querySelector("#rain").textContent = data.rain_detected === null ? "--" : (data.rain_detected ? "Detected" : "Not detected");
-      document.querySelector("#updated").textContent = data.received_at ? new Date(data.received_at).toLocaleString() : "Not received";
 
-      const condition = document.querySelector("#condition");
-      if (data.soil_moisture === null) condition.textContent = "Waiting for the first sensor reading…";
-      else if (data.soil_moisture < 30) condition.textContent = "Soil reading is in the low range. Check the plant and sensor calibration.";
-      else if (data.soil_moisture < 70) condition.textContent = "Soil reading is in the middle range.";
-      else condition.textContent = "Soil reading is in the high range.";
-    }
-    async function safeRefresh() {
-      try { await refresh(); }
-      catch (_) { document.querySelector("#condition").textContent = "Dashboard could not retrieve readings."; }
-    }
-    safeRefresh();
-    setInterval(safeRefresh, 5000);
-  </script>
+    <section class="toolbar" aria-label="Simulation controls">
+      <div><strong>Sensor simulation</strong><small>New readings are generated every 3 seconds.</small></div>
+      <div class="actions">
+        <button id="toggle" class="button primary" type="button">Pause simulation</button>
+        <a class="button secondary" href="/api/readings/export">Export CSV</a>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="Latest sensor readings">
+      <article class="metric"><div class="metric-head"><span>Soil moisture</span><span class="metric-icon">◉</span></div><strong id="soil">--</strong><div class="meter"><span id="soil-bar"></span></div><small id="soil-note">Volumetric estimate · %</small></article>
+      <article class="metric"><div class="metric-head"><span>Temperature</span><span class="metric-icon">°</span></div><strong id="temperature">--</strong><div class="metric-note" id="temp-note">Ambient temperature</div></article>
+      <article class="metric"><div class="metric-head"><span>Air humidity</span><span class="metric-icon">≈</span></div><strong id="humidity">--</strong><div class="meter"><span id="humidity-bar"></span></div><small>Relative humidity · %</small></article>
+      <article class="metric"><div class="metric-head"><span>Rain detection</span><span class="metric-icon">⌁</span></div><strong id="rain" class="rain-value">--</strong><div class="metric-note" id="rain-note">Digital sensor state</div></article>
+    </section>
+
+    <section class="panel chart-panel">
+      <div class="panel-heading"><div><p class="eyebrow">RECENT TELEMETRY</p><h2>Soil moisture trend</h2></div><span class="legend"><i></i> Moisture (%)</span></div>
+      <canvas id="chart" height="120" aria-label="Line chart of recent soil moisture readings"></canvas>
+      <p class="chart-foot">Showing the latest 40 generated readings. Values are simulated and not measurements from a physical field.</p>
+    </section>
+
+    <section class="bottom-grid">
+      <article class="panel condition-panel"><p class="eyebrow">FIELD INSIGHT</p><h2 id="condition-title">Initializing</h2><p id="condition">Waiting for the first simulated reading.</p><div class="timestamp">Last updated <span id="updated">—</span></div></article>
+      <article class="panel"><p class="eyebrow">SYSTEM INFORMATION</p><h2>Simulation status</h2><div class="info-row"><span>Data source</span><strong id="source">Software simulator</strong></div><div class="info-row"><span>Stored samples</span><strong id="sample-count">0</strong></div><div class="info-row"><span>Update interval</span><strong>3 seconds</strong></div><div class="info-row"><span>Hardware</span><strong>Not connected</strong></div></article>
+    </section>
+    <footer><span>Smart Agriculture Monitoring System</span><span>Python · Flask · HTML · CSS · JavaScript</span></footer>
+  </main>
+<script>
+const $ = (selector) => document.querySelector(selector);
+let running = true;
+let history = [];
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+function setMeter(id, value) { $(id).style.width = clamp(value || 0, 0, 100) + "%"; }
+function updateCondition(data) {
+  let title = "Conditions look stable";
+  let message = "The simulated soil moisture is within the middle range.";
+  if (data.soil_moisture < 30) {
+    title = "Soil moisture is low";
+    message = "The model indicates relatively dry soil. In a real deployment, verify the sensor and inspect the crop before taking action.";
+  } else if (data.soil_moisture > 75) {
+    title = "Soil moisture is high";
+    message = "The model indicates relatively wet soil. Check drainage conditions in a real field.";
+  }
+  if (data.rain_detected) message += " Rain is currently detected by the simulated sensor.";
+  $("#condition-title").textContent = title;
+  $("#condition").textContent = message;
+}
+function drawChart() {
+  const canvas = $("#chart");
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, rect.width * ratio);
+  canvas.height = 180 * ratio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const width = rect.width, height = 180, pad = 22;
+  ctx.clearRect(0, 0, width, height);
+  ctx.strokeStyle = "rgba(150,180,160,.16)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const y = pad + (height - pad * 2) * i / 3;
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(width - pad, y); ctx.stroke();
+  }
+  if (!history.length) return;
+  const values = history.slice(-40).map(x => x.soil_moisture);
+  const min = 0, max = 100;
+  ctx.beginPath();
+  values.forEach((value, i) => {
+    const x = pad + (width - pad * 2) * (values.length === 1 ? 0 : i / (values.length - 1));
+    const y = height - pad - ((value - min) / (max - min)) * (height - pad * 2);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#8bd6a2"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
+  const last = values[values.length - 1];
+  const x = pad + (width - pad * 2);
+  const y = height - pad - (last / 100) * (height - pad * 2);
+  ctx.fillStyle = "#b9f2c8"; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+}
+function render(data) {
+  $("#soil").textContent = data.soil_moisture + "%";
+  $("#temperature").textContent = data.temperature_c + "°C";
+  $("#humidity").textContent = data.humidity_percent + "%";
+  $("#rain").textContent = data.rain_detected ? "Detected" : "None";
+  $("#rain").classList.toggle("rain-alert", data.rain_detected);
+  $("#rain-note").textContent = data.rain_detected ? "Precipitation event" : "No precipitation";
+  $("#temp-note").textContent = data.temperature_c >= 35 ? "High temperature range" : "Ambient temperature";
+  $("#soil-note").textContent = data.soil_moisture < 30 ? "Low moisture range" : "Volumetric estimate · %";
+  setMeter("#soil-bar", data.soil_moisture);
+  setMeter("#humidity-bar", data.humidity_percent);
+  $("#updated").textContent = new Date(data.received_at).toLocaleTimeString();
+  $("#source").textContent = data.source === "simulation" ? "Software simulator" : "External sensor input";
+  updateCondition(data);
+}
+async function tick() {
+  if (!running) return;
+  try {
+    const response = await fetch("/api/simulation/tick", {method: "POST"});
+    if (!response.ok) throw new Error("Simulation request failed");
+    const result = await response.json();
+    render(result.reading);
+    await loadHistory();
+  } catch (error) {
+    $("#connection").textContent = "API OFFLINE";
+  }
+}
+async function loadHistory() {
+  const response = await fetch("/api/readings/history");
+  history = await response.json();
+  $("#sample-count").textContent = history.length;
+  drawChart();
+}
+async function toggleSimulation() {
+  running = !running;
+  await fetch("/api/simulation/control", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({running})
+  });
+  $("#toggle").textContent = running ? "Pause simulation" : "Resume simulation";
+  $("#connection").textContent = running ? "SIMULATION LIVE" : "SIMULATION PAUSED";
+  if (running) tick();
+}
+$("#toggle").addEventListener("click", toggleSimulation);
+window.addEventListener("resize", drawChart);
+(async function init() {
+  const response = await fetch("/api/readings/latest");
+  const data = await response.json();
+  render(data);
+  await loadHistory();
+  $("#connection").textContent = "SIMULATION LIVE";
+  tick();
+  window.setInterval(tick, 3000);
+})();
+</script>
 </body>
 </html>
